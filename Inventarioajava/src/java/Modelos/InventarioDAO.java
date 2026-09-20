@@ -18,17 +18,24 @@ public class InventarioDAO {
     }
 
     // Método para registrar un nuevo producto en el inventario
+    // Método para registrar un nuevo producto en el inventario
     public String registrarProducto(InventarioVO invVO) {
         String mensaje = "";
         String sql = "INSERT INTO productos (codigo_sku, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo) VALUES (?, ?, ?, ?, ?, ?, ?)";
         
-        try (Connection con = obtenerConexion();
-             PreparedStatement pst = con.prepareStatement(sql)) {
-            
+        Connection con = null;
+        PreparedStatement pst = null;
+        
+        try {
+            con = obtenerConexion();
             if (con == null) {
                 return "Error de conexión con la base de datos.";
             }
 
+            // Forzar que los cambios se guarden automáticamente de inmediato
+            con.setAutoCommit(true);
+
+            pst = con.prepareStatement(sql);
             pst.setString(1, invVO.getCodigo_sku());
             pst.setString(2, invVO.getNombre());
             pst.setInt(3, invVO.getCategoria_id());
@@ -39,10 +46,16 @@ public class InventarioDAO {
             
             pst.executeUpdate();
             mensaje = "Artefacto " + invVO.getNombre() + " registrado exitosamente.";
+            
         } catch (SQLException ex) {
             ex.printStackTrace();
             mensaje = "Error al registrar el producto: " + ex.getMessage();
+        } finally {
+            // Cerrar recursos de forma segura para evitar fugas de memoria
+            try { if (pst != null) pst.close(); } catch (SQLException ignored) {}
+            try { if (con != null) con.close(); } catch (SQLException ignored) {}
         }
+        
         return mensaje;
     }
 

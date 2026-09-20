@@ -1,3 +1,8 @@
+<%@page import="java.util.List"%>
+<%@page import="Modelos.InventarioVO"%>
+<%@page import="Modelos.InventarioDAO"%>
+<%@page import="Modelos.VentaVO"%>
+<%@page import="Modelos.VentaDAO"%>
 <%@ page language="java" contentType="text/html; charset=UTF-8" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html lang="es">
@@ -25,7 +30,7 @@
                 <li><a href="Inventario.jsp"><i class="fa-solid fa-boxes-stacked"></i> Inventario</a></li>
                 <li><a href="catalogo.jsp"><i class="fa-solid fa-wand-magic-sparkles"></i> Categorías</a></li>
                 <li><a href="proveedores.jsp"><i class="fa-solid fa-truck-field"></i> Proveedores</a></li>
-                <li class="active"><a href="Ventas.jsp"><i class="fa-solid fa-scroll"></i> Ventas</a></li>
+                <li class="active"><a href="ventas.jsp"><i class="fa-solid fa-scroll"></i> Ventas</a></li>
             </ul>
         </div>
         <div class="sidebar-footer">
@@ -46,20 +51,27 @@
             </div>
         </header>
 
+        <%
+            VentaDAO ventaDao = new VentaDAO();
+            double ventasDia = ventaDao.calcularVentasDelDia();
+            int totalFacturas = ventaDao.contarTotalFacturas();
+            List<VentaVO> listaVentas = ventaDao.listarVentas();
+        %>
+
         <!-- Tarjetas de Métricas de Ventas -->
         <div class="metrics-grid">
             <div class="metric-card">
                 <div class="metric-icon success-icon"><i class="fa-solid fa-cash-register"></i></div>
                 <div class="metric-info">
                     <h3>Ventas del Día</h3>
-                    <span>$117.000 COP</span>
+                    <span>$<%= String.format("%,.0f", ventasDia) %> COP</span>
                 </div>
             </div>
             <div class="metric-card">
                 <div class="metric-icon"><i class="fa-solid fa-receipt"></i></div>
                 <div class="metric-info">
                     <h3>Transacciones</h3>
-                    <span>4 Facturas</span>
+                    <span><%= totalFacturas %> Facturas</span>
                 </div>
             </div>
         </div>
@@ -69,7 +81,7 @@
             <div class="table-actions">
                 <div class="search-box">
                     <i class="fa-solid fa-magnifying-glass"></i>
-                    <input type="text" id="searchSale" placeholder="Buscar por cliente o código...">
+                    <input type="text" id="searchSale" placeholder="Buscar por cliente o factura...">
                 </div>
                 <button class="btn-primary" onclick="openModal()">
                     <i class="fa-solid fa-plus"></i> Registrar Nueva Venta
@@ -90,58 +102,31 @@
                         </tr>
                     </thead>
                     <tbody id="salesTableBody">
+                        <%
+                            if (listaVentas != null && !listaVentas.isEmpty()) {
+                                for (VentaVO v : listaVentas) {
+                        %>
                         <tr>
-                            <td><strong>FAC-001</strong></td>
-                            <td>Camila Torres</td>
-                            <td>Velón Abrecaminos Preparado</td>
-                            <td>2</td>
-                            <td>$24.000 COP</td>
-                            <td>19/09/2026</td>
+                            <td><strong><%= v.getNro_factura() %></strong></td>
+                            <td><%= v.getCliente() %></td>
+                            <td><%= v.getArtefacto() %></td>
+                            <td><%= v.getCantidad() %></td>
+                            <td>$<%= String.format("%,.0f", v.getTotal_pagado()) %> COP</td>
+                            <td><%= v.getFecha() != null ? v.getFecha() : "Reciente" %></td>
                             <td>
                                 <div class="action-btns">
-                                    <button class="btn-icon edit" title="Ver Detalle"><i class="fa-solid fa-eye"></i></button>
+                                    <button class="btn-icon edit" title="Ver Detalle" onclick="alert('Factura: <%= v.getNro_factura() %>\\nCliente: <%= v.getCliente() %>\\nMétodo: <%= v.getMetodo_pago() %>')"><i class="fa-solid fa-eye"></i></button>
                                 </div>
                             </td>
                         </tr>
+                        <% 
+                                }
+                            } else {
+                        %>
                         <tr>
-                            <td><strong>FAC-002</strong></td>
-                            <td>Andrés Parra</td>
-                            <td>Esencia de Sándalo Místico</td>
-                            <td>1</td>
-                            <td>$15.000 COP</td>
-                            <td>19/09/2026</td>
-                            <td>
-                                <div class="action-btns">
-                                    <button class="btn-icon edit" title="Ver Detalle"><i class="fa-solid fa-eye"></i></button>
-                                </div>
-                            </td>
+                            <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 2rem;">No hay ventas registradas en el sistema.</td>
                         </tr>
-                        <tr>
-                            <td><strong>FAC-003</strong></td>
-                            <td>Lucía Benítez</td>
-                            <td>Monedas Chinas de la Abundancia</td>
-                            <td>2</td>
-                            <td>$40.000 COP</td>
-                            <td>18/09/2026</td>
-                            <td>
-                                <div class="action-btns">
-                                    <button class="btn-icon edit" title="Ver Detalle"><i class="fa-solid fa-eye"></i></button>
-                                </div>
-                            </td>
-                        </tr>
-                        <tr>
-                            <td><strong>FAC-004</strong></td>
-                            <td>Mateo Rojas</td>
-                            <td>Canela en Rama Sagrada</td>
-                            <td>3</td>
-                            <td>$25.500 COP</td>
-                            <td>18/09/2026</td>
-                            <td>
-                                <div class="action-btns">
-                                    <button class="btn-icon edit" title="Ver Detalle"><i class="fa-solid fa-eye"></i></button>
-                                </div>
-                            </td>
-                        </tr>
+                        <% } %>
                     </tbody>
                 </table>
             </div>
@@ -155,30 +140,44 @@
                 <h3>Registrar Nueva Venta</h3>
                 <button class="close-modal" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <!-- Aquí en un entorno real puedes conectar tu servlet o lógica Java con formularios de JSP -->
-            <form id="saleForm">
+            <form id="saleForm" action="VentaServlet" method="POST">
+                <!-- Campo oculto para que el servlet ejecute el registro -->
+                <input type="hidden" name="accion" value="registrar">
+
                 <div class="form-group">
                     <label for="cliente">Nombre del Cliente</label>
-                    <input type="text" id="cliente" required placeholder="Ej: Marcela Gómez">
+                    <input type="text" id="cliente" name="cliente" required placeholder="Ej: Marcela Gómez">
                 </div>
                 <div class="form-group">
-                    <label for="artefactoVenta">Artefacto Místico</label>
-                    <select id="artefactoVenta" required>
-                        <option value="">Seleccione el producto</option>
-                        <option value="Velón Abrecaminos">Velón Abrecaminos Preparado ($12.000)</option>
-                        <option value="Canela en Rama">Canela en Rama Sagrada ($8.500)</option>
-                        <option value="Esencia de Sándalo">Esencia de Sándalo Místico ($15.000)</option>
-                        <option value="Monedas Chinas">Monedas Chinas de la Abundancia ($20.000)</option>
+                    <label for="artefactoSelect">Artefacto Místico (Inventario)</label>
+                    <select id="artefactoSelect" name="artefactoSku" required onchange="actualizarPrecio(this)" style="width: 100%; background-color: var(--bg-deep); border: 1px solid #332d42; border-radius: 8px; padding: 0.75rem; color: var(--text-primary); outline: none;">
+                        <option value="">Seleccione el producto del inventario</option>
+                        <%
+                            InventarioDAO invDao = new InventarioDAO();
+                            List<InventarioVO> listaInv = invDao.listarProductos();
+                            if (listaInv != null) {
+                                for (InventarioVO prod : listaInv) {
+                        %>
+                            <option value="<%= prod.getCodigo_sku() %>" data-nombre="<%= prod.getNombre() %>" data-precio="<%= prod.getPrecio_venta() %>" data-stock="<%= prod.getStock() %>">
+                                <%= prod.getNombre() %> - $<%= String.format("%,.0f", prod.getPrecio_venta()) %> (Stock: <%= prod.getStock() %>)
+                            </option>
+                        <% 
+                                }
+                            }
+                        %>
                     </select>
+                    <!-- Campos ocultos para enviar datos adicionales al Servlet -->
+                    <input type="hidden" id="artefactoNombre" name="artefactoNombre">
+                    <input type="hidden" id="precioVenta" name="precioVenta">
                 </div>
                 <div class="form-row">
                     <div class="form-group">
                         <label for="cantidadVenta">Cantidad</label>
-                        <input type="number" id="cantidadVenta" required min="1" value="1">
+                        <input type="number" id="cantidadVenta" name="cantidad" required min="1" value="1">
                     </div>
                     <div class="form-group">
                         <label for="metodoPago">Método de Pago</label>
-                        <select id="metodoPago" required>
+                        <select id="metodoPago" name="metodoPago" required style="width: 100%; background-color: var(--bg-deep); border: 1px solid #332d42; border-radius: 8px; padding: 0.75rem; color: var(--text-primary); outline: none;">
                             <option value="Efectivo">Efectivo</option>
                             <option value="Transferencia">Transferencia / Nequi</option>
                         </select>
@@ -192,7 +191,7 @@
         </div>
     </div>
 
-    <!-- Script de interacción y buscador -->
+    <!-- Script de interacción, buscador y control de precios -->
     <script>
         const modal = document.getElementById('saleModal');
 
@@ -210,12 +209,14 @@
             }
         });
 
-        document.getElementById('saleForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            alert('¡Venta registrada e inventario actualizado exitosamente!');
-            closeModal();
-            document.getElementById('saleForm').reset();
-        });
+        function actualizarPrecio(select) {
+            const selectedOption = select.options[select.selectedIndex];
+            const precio = selectedOption.getAttribute('data-precio');
+            const nombre = selectedOption.getAttribute('data-nombre');
+            
+            document.getElementById('precioVenta').value = precio || 0;
+            document.getElementById('artefactoNombre').value = nombre || '';
+        }
 
         const searchInput = document.getElementById('searchSale');
         searchInput.addEventListener('keyup', (e) => {

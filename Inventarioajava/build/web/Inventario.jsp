@@ -166,7 +166,7 @@
                                         <i class="fa-solid fa-pen"></i>
                                     </button>
                                     <!-- Botón Eliminar -->
-                                    <a href="ProductoServlet?accion=eliminar&codigo=<%= prod.getCodigo_sku() %>" class="btn-icon delete" title="Eliminar" onclick="return confirm('¿Estás seguro de eliminar este artefacto del inventario?');">
+                                    <a href="InventarioServlet?accion=eliminar&codigo=<%= prod.getCodigo_sku() %>" class="btn-icon delete" title="Eliminar" onclick="return confirm('¿Estás seguro de eliminar este artefacto del inventario?');">
                                         <i class="fa-solid fa-trash"></i>
                                     </a>
                                 </div>
@@ -193,7 +193,10 @@
                 <h3 id="modalTitle">Registrar Nuevo Artefacto</h3>
                 <button class="close-modal" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
-            <form id="productForm" action="ProductoServlet?accion=registrar" method="POST">
+            <!-- Formulario apuntando limpiamente al Servlet con input hidden de acción -->
+            <form id="productForm" action="InventarioServlet" method="POST">
+                <input type="hidden" name="accion" id="accion" value="registrar">
+
                 <div class="form-row">
                     <div class="form-group">
                         <label for="codigo">Código (SKU)</label>
@@ -243,13 +246,14 @@
         const modalTitle = document.getElementById('modalTitle');
         const btnSubmitText = document.getElementById('btnSubmitText');
         const inputCodigo = document.getElementById('codigo');
+        const inputAccion = document.getElementById('accion'); // Referencia al input oculto
 
         function openModal() {
             form.reset();
             inputCodigo.readOnly = false;
             modalTitle.innerText = "Registrar Nuevo Artefacto";
             btnSubmitText.innerText = "Guardar Artefacto";
-            form.action = "ProductoServlet?accion=registrar";
+            inputAccion.value = "registrar"; // Configura la acción para registrar
             modal.classList.add('active');
         }
 
@@ -265,7 +269,7 @@
             
             modalTitle.innerText = "Modificar Artefacto";
             btnSubmitText.innerText = "Actualizar Artefacto";
-            form.action = "ProductoServlet?accion=actualizar";
+            inputAccion.value = "actualizar"; // Configura la acción para actualizar
             modal.classList.add('active');
         }
 
