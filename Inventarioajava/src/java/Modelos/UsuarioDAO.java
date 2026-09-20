@@ -16,12 +16,8 @@ public class UsuarioDAO {
    private static Connection con;
     
   public UsuarioDAO() {
-    try {
-        Recurso.Conexion conexion = new Recurso.Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
-        con = conexion.getConexion();
-    } catch (SQLException ex) {
-        System.out.println("Error al conectar: " + ex.getMessage());
-    }
+      Recurso.Conexion conexion = new Recurso.Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
+      con = conexion.getConexion();
 }
     public boolean validarUsuario(String email, String password_hash){
     boolean encontro=false;

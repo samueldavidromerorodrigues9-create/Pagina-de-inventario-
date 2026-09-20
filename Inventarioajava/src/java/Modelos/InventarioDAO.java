@@ -12,12 +12,8 @@ public class InventarioDAO {
     // Método para obtener una nueva conexión limpia por cada operación
     private Connection obtenerConexion() {
         Connection con = null;
-        try {
-            Recurso.Conexion conexion = new Recurso.Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
-            con = conexion.getConexion();
-        } catch (SQLException ex) {
-            System.out.println("Error al conectar en InventarioDAO: " + ex.getMessage());
-        }
+        Recurso.Conexion conexion = new Recurso.Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
+        con = conexion.getConexion();
         return con;
     }
 

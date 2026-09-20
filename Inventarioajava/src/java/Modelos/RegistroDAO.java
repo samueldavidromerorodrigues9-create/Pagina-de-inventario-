@@ -9,12 +9,8 @@ public class RegistroDAO {
     private static Connection com;
     
     public RegistroDAO(){
-        try {
-            Recurso.Conexion conexion = new Recurso.Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
-            com = conexion.getConexion();
-        } catch (SQLException ex) {
-            System.out.println("Error al conectar: " + ex.getMessage());
-        }
+        Recurso.Conexion conexion = new Recurso.Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
+        com = conexion.getConexion();
     }
 
     public String RegistrarUsuario(RegistroVO registroVO){
