@@ -1,0 +1,263 @@
+/*
+Click nbfs://nbhost/SystemFileSystem/Templates/Licenses/license-default.txt to change this license
+Click nbfs://nbhost/SystemFileSystem/Templates/JSP_Servlet/CascadeStyleSheet.css to edit this template
+*/
+/* 
+    Created on : 19/09/2026, 2:29:41 p. m.
+    Author     : kenny
+*/
+/* STREAMING_CHUNK:Defining CSS reset and custom property variables... */
+:root {
+--bg-deep: #050508;
+--bg-card: #0c0a10;
+--border-gold: #c5a059;
+--border-gold-glow: rgba(197, 160, 89, 0.4);
+--text-primary: #e6e4df;
+--text-muted: #9e9a92;
+--accent-glow: #7c3aed;
+--font-heading: 'Cinzel', serif;
+--font-body: 'Cormorant Garamond', serif;
+}
+
+
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+
+body.mystical-bg {
+background-color: var(--bg-deep);
+color: var(--text-primary);
+font-family: var(--font-body);
+font-size: 1.25rem;
+min-height: 100vh;
+display: flex;
+justify-content: center;
+align-items: center;
+overflow-x: hidden;
+position: relative;
+padding: 2rem 1rem;
+}
+
+/* STREAMING_CHUNK:Designing mystical star field and moon aura overlays... */
+.stars-overlay {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background-image: radial-gradient(white 1px, transparent 0);
+background-size: 50px 50px;
+opacity: 0.15;
+z-index: 0;
+pointer-events: none;
+}
+
+.moon-glow {
+position: absolute;
+top: -150px;
+right: -150px;
+width: 400px;
+height: 400px;
+background: radial-gradient(circle, rgba(197,160,89,0.15) 0%, rgba(5,5,8,0) 70%);
+border-radius: 50%;
+z-index: 0;
+pointer-events: none;
+}
+
+/* STREAMING_CHUNK:Styling main authentication card container... */
+.container {
+width: 100%;
+max-width: 480px;
+z-index: 1;
+}
+
+.auth-card {
+background: linear-gradient(145deg, #0f0d14 0%, var(--bg-card) 100%);
+border: 1px solid var(--border-gold);
+border-radius: 12px;
+padding: 2.5rem;
+box-shadow: 0 10px 35px rgba(0, 0, 0, 0.8), 0 0 20px var(--border-gold-glow);
+position: relative;
+}
+
+.auth-card::before {
+content: '';
+position: absolute;
+top: 4px;
+left: 4px;
+right: 4px;
+bottom: 4px;
+border: 1px dashed rgba(197, 160, 89, 0.2);
+border-radius: 10px;
+pointer-events: none;
+}
+
+/* STREAMING_CHUNK:Styling card header and mystical icons... */
+.card-header {
+text-align: center;
+margin-bottom: 2rem;
+}
+
+.mystical-icon {
+font-size: 2.5rem;
+color: var(--border-gold);
+margin-bottom: 0.75rem;
+text-shadow: 0 0 10px rgba(197, 160, 89, 0.5);
+}
+
+.card-header h1 {
+font-family: var(--font-heading);
+font-size: 2.2rem;
+color: var(--border-gold);
+letter-spacing: 2px;
+margin-bottom: 0.5rem;
+}
+
+.card-header p {
+color: var(--text-muted);
+font-size: 1.1rem;
+font-style: italic;
+}
+
+/* STREAMING_CHUNK:Styling form elements, inputs, and selectors... */
+.auth-form {
+display: flex;
+flex-direction: column;
+gap: 1.5rem;
+}
+
+.input-group {
+display: flex;
+flex-direction: column;
+gap: 0.5rem;
+}
+
+.input-group label {
+font-family: var(--font-heading);
+font-size: 0.95rem;
+color: var(--border-gold);
+letter-spacing: 1px;
+display: flex;
+align-items: center;
+gap: 0.5rem;
+}
+
+.input-group input,
+.mystical-select {
+background-color: rgba(5, 5, 8, 0.7);
+border: 1px solid #332d42;
+border-radius: 6px;
+padding: 0.85rem 1rem;
+color: var(--text-primary);
+font-family: var(--font-body);
+font-size: 1.1rem;
+transition: all 0.3s ease;
+}
+
+.input-group input:focus,
+.mystical-select:focus {
+outline: none;
+border-color: var(--border-gold);
+box-shadow: 0 0 10px var(--border-gold-glow);
+}
+
+.mystical-select option {
+background-color: var(--bg-card);
+color: var(--text-primary);
+}
+
+/* STREAMING_CHUNK:Styling auxiliary form actions and links... */
+.form-actions {
+display: flex;
+justify-content: flex-end;
+}
+
+.forgot-link {
+color: var(--text-muted);
+font-size: 1rem;
+text-decoration: none;
+transition: color 0.3s ease;
+}
+
+.forgot-link:hover {
+color: var(--border-gold);
+text-decoration: underline;
+}
+
+/* STREAMING_CHUNK:Styling mystical call-to-action button... */
+.mystical-btn {
+background: linear-gradient(135deg, #2a203f 0%, #171124 100%);
+border: 1px solid var(--border-gold);
+color: var(--border-gold);
+padding: 0.95rem;
+border-radius: 6px;
+font-family: var(--font-heading);
+font-size: 1.1rem;
+font-weight: 600;
+letter-spacing: 2px;
+cursor: pointer;
+transition: all 0.4s ease;
+box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+margin-top: 0.5rem;
+}
+
+.mystical-btn:hover {
+background: linear-gradient(135deg, var(--border-gold) 0%, #9c7832 100%);
+color: var(--bg-deep);
+box-shadow: 0 0 20px var(--border-gold-glow);
+transform: translateY(-2px);
+}
+
+/* STREAMING_CHUNK:Styling card footer and transition links... */
+.card-footer {
+text-align: center;
+margin-top: 2rem;
+border-top: 1px solid #1f1a29;
+padding-top: 1.5rem;
+}
+
+.card-footer p {
+color: var(--text-muted);
+font-size: 1.05rem;
+}
+
+.card-footer a {
+color: var(--border-gold);
+text-decoration: none;
+font-weight: 600;
+transition: text-shadow 0.3s ease;
+}
+
+.card-footer a:hover {
+text-shadow: 0 0 8px var(--border-gold-glow);
+text-decoration: underline;
+}
+
+/* STREAMING_CHUNK:Styling custom notification alert box... */
+.notification-box {
+position: fixed;
+bottom: 30px;
+left: 50%;
+transform: translateX(-50%) translateY(100px);
+background: var(--bg-card);
+border: 1px solid var(--border-gold);
+color: var(--border-gold);
+padding: 1rem 2rem;
+border-radius: 8px;
+font-family: var(--font-heading);
+box-shadow: 0 5px 25px rgba(0,0,0,0.9), 0 0 15px var(--border-gold-glow);
+display: flex;
+align-items: center;
+gap: 1rem;
+z-index: 1000;
+opacity: 0;
+transition: transform 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.4s ease;
+}
+
+.notification-box.show {
+transform: translateX(-50%) translateY(0);
+opacity: 1;
+}
