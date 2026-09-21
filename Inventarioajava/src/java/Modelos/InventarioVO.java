@@ -11,11 +11,9 @@ public class InventarioVO {
     private int stock_minimo;
     private String estado_stock;
 
-    // Constructor vacío
     public InventarioVO() {
     }
 
-    // Getters y Setters
     public int getId() {
         return id;
     }

@@ -20,54 +20,67 @@ public class InventarioServlet extends HttpServlet {
         
         String accion = request.getParameter("accion");
         if (accion == null) {
-            accion = "";
+            accion = "registrar";
         }
 
         InventarioDAO invDAO = new InventarioDAO();
 
         try {
-            switch (accion) {
-                case "eliminar": {
-                    String codigo = request.getParameter("codigo");
-                    if (codigo != null && !codigo.trim().isEmpty()) {
-                        mensaje = invDAO.eliminarProducto(codigo);
-                        response.sendRedirect("Inventario.jsp?registro=eliminado");
-                        return;
-                    } else {
-                        error = "Código de producto no válido para eliminar.";
-                    }
-                    break;
+            if (accion.equals("eliminar")) {
+                String codigo = request.getParameter("codigo");
+                if (codigo != null && !codigo.trim().isEmpty()) {
+                    mensaje = invDAO.eliminarProducto(codigo);
+                    response.sendRedirect("Inventario.jsp?registro=eliminado");
+                    return;
                 }
-                case "actualizar": {
-                    InventarioVO invVO = capturarDatosFormulario(request);
-                    if (invVO != null) {
+            } else {
+                String codigo = request.getParameter("codigo");
+                String nombre = request.getParameter("nombre");
+                String categoriaStr = request.getParameter("categoria");
+                String precioCompraStr = request.getParameter("precioCompra");
+                String precioVentaStr = request.getParameter("precioVenta");
+                String stockStr = request.getParameter("stock");
+                String stockMinimoStr = request.getParameter("stockMinimo");
+
+                if (codigo != null && nombre != null && !codigo.trim().isEmpty() && !nombre.trim().isEmpty()) {
+                    int categoria_id = 1;
+                    try {
+                        categoria_id = Integer.parseInt(categoriaStr);
+                    } catch (NumberFormatException e) {
+                        categoria_id = 1;
+                    }
+
+                    double precio_compra = (precioCompraStr != null && !precioCompraStr.trim().isEmpty()) ? Double.parseDouble(precioCompraStr) : 0.0;
+                    double precio_venta = (precioVentaStr != null && !precioVentaStr.trim().isEmpty()) ? Double.parseDouble(precioVentaStr) : 0.0;
+                    int stock = (stockStr != null && !stockStr.trim().isEmpty()) ? Integer.parseInt(stockStr) : 0;
+                    int stock_minimo = (stockMinimoStr != null && !stockMinimoStr.trim().isEmpty()) ? Integer.parseInt(stockMinimoStr) : 5;
+
+                    InventarioVO invVO = new InventarioVO();
+                    invVO.setCodigo_sku(codigo);
+                    invVO.setNombre(nombre);
+                    invVO.setCategoria_id(categoria_id);
+                    invVO.setPrecio_compra(precio_compra);
+                    invVO.setPrecio_venta(precio_venta);
+                    invVO.setStock(stock);
+                    invVO.setStock_minimo(stock_minimo);
+
+                    if (accion.equals("actualizar")) {
                         mensaje = invDAO.actualizarProducto(invVO);
                         response.sendRedirect("Inventario.jsp?registro=actualizado");
                         return;
                     } else {
-                        error = "Por favor complete los campos obligatorios para actualizar.";
-                    }
-                    break;
-                }
-                case "registrar": {
-                    InventarioVO invVO = capturarDatosFormulario(request);
-                    if (invVO != null) {
-                        InventarioVO existe = invDAO.findBySku(invVO.getCodigo_sku());
+                        InventarioVO existe = invDAO.findBySku(codigo);
                         if (existe == null) {
                             mensaje = invDAO.registrarProducto(invVO);
                             response.sendRedirect("Inventario.jsp?registro=exito");
                             return;
                         } else {
-                            error = "El código SKU (" + invVO.getCodigo_sku() + ") ya se encuentra registrado.";
+                            error = "El código SKU (" + codigo + ") ya se encuentra registrado.";
                         }
-                    } else {
-                        error = "Por favor complete los campos obligatorios para registrar.";
                     }
-                    break;
+                } else {
+                    error = "Por favor complete los campos obligatorios.";
                 }
-                default:
-                    error = "Acción no reconocida.";
-                    break;
             }
         } catch (Exception e) {
             error = "Ocurrió un error en el servidor: " + e.getMessage();
@@ -77,79 +90,6 @@ public class InventarioServlet extends HttpServlet {
         request.setAttribute("error", error);
         request.setAttribute("mensaje", mensaje);
         request.getRequestDispatcher("Inventario.jsp").forward(request, response);
-    }
-
-    private InventarioVO capturarDatosFormulario(HttpServletRequest request) {
-        String codigo = request.getParameter("codigo");
-        String nombre = request.getParameter("nombre");
-        String categoriaStr = request.getParameter("categoria");
-        String precioCompraStr = request.getParameter("precioCompra");
-        String precioVentaStr = request.getParameter("precioVenta");
-        String stockStr = request.getParameter("stock");
-        String stockMinimoStr = request.getParameter("stockMinimo");
-
-        // Depuración: Si alguno llega nulo, lo verás en la consola de NetBeans
-        System.out.println("DEBUG FORMULARIO -> Codigo: " + codigo + ", Nombre: " + nombre + ", Cat: " + categoriaStr + ", P.Compra: " + precioCompraStr + ", P.Venta: " + precioVentaStr + ", Stock: " + stockStr);
-
-        if (codigo == null || nombre == null || codigo.trim().isEmpty() || nombre.trim().isEmpty()) {
-            return null;
-        }
-
-        int categoria_id = 1;
-        try {
-            if (categoriaStr != null && !categoriaStr.trim().isEmpty()) {
-                categoria_id = Integer.parseInt(categoriaStr);
-            }
-        } catch (NumberFormatException e) {
-            categoria_id = 1;
-        }
-
-        double precio_compra = 0.0;
-        try {
-            if (precioCompraStr != null && !precioCompraStr.trim().isEmpty()) {
-                precio_compra = Double.parseDouble(precioCompraStr);
-            }
-        } catch (NumberFormatException e) {
-            precio_compra = 0.0;
-        }
-
-        double precio_venta = 0.0;
-        try {
-            if (precioVentaStr != null && !precioVentaStr.trim().isEmpty()) {
-                precio_venta = Double.parseDouble(precioVentaStr);
-            }
-        } catch (NumberFormatException e) {
-            precio_venta = 0.0;
-        }
-
-        int stock = 0;
-        try {
-            if (stockStr != null && !stockStr.trim().isEmpty()) {
-                stock = Integer.parseInt(stockStr);
-            }
-        } catch (NumberFormatException e) {
-            stock = 0;
-        }
-
-        int stock_minimo = 5;
-        try {
-            if (stockMinimoStr != null && !stockMinimoStr.trim().isEmpty()) {
-                stock_minimo = Integer.parseInt(stockMinimoStr);
-            }
-        } catch (NumberFormatException e) {
-            stock_minimo = 5;
-        }
-
-        InventarioVO invVO = new InventarioVO();
-        invVO.setCodigo_sku(codigo.trim());
-        invVO.setNombre(nombre.trim());
-        invVO.setCategoria_id(categoria_id);
-        invVO.setPrecio_compra(precio_compra);
-        invVO.setPrecio_venta(precio_venta);
-        invVO.setStock(stock);
-        invVO.setStock_minimo(stock_minimo);
-
-        return invVO;
     }
 
     @Override

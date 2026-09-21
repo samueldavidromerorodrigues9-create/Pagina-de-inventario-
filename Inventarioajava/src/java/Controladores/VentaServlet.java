@@ -8,8 +8,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import Modelos.VentaDAO;
 import Modelos.VentaVO;
+import java.net.URLEncoder;
 
-@WebServlet("/VentaServlet")
+@WebServlet(name = "VentaServlet", urlPatterns = {"/VentaServlet"})
 public class VentaServlet extends HttpServlet {
     private static final long serialVersionUID = 1L;
 
@@ -18,36 +19,50 @@ public class VentaServlet extends HttpServlet {
         
         request.setCharacterEncoding("UTF-8");
         String accion = request.getParameter("accion");
-        VentaDAO dao = new VentaDAO();
 
         if (accion != null && accion.equals("registrar")) {
-            String cliente = request.getParameter("cliente");
-            String skuProducto = request.getParameter("artefactoSku");
-            String nombreArtefacto = request.getParameter("artefactoNombre");
-            
-            String cantidadStr = request.getParameter("cantidad");
-            String precioStr = request.getParameter("precioVenta");
-            
-            if (cliente != null && skuProducto != null && cantidadStr != null && precioStr != null && !cantidadStr.isEmpty() && !precioStr.isEmpty()) {
-                int cantidad = Integer.parseInt(cantidadStr);
-                double precioVenta = Double.parseDouble(precioStr);
+            try {
+                String cliente = request.getParameter("cliente");
+                String skuProducto = request.getParameter("artefactoSku");
+                String cantidadStr = request.getParameter("cantidad");
+                String precioStr = request.getParameter("precioVenta");
                 String metodoPago = request.getParameter("metodoPago");
-                double totalPagado = precioVenta * cantidad;
 
+                if (cliente == null || cliente.trim().isEmpty() || 
+                    skuProducto == null || skuProducto.trim().isEmpty() || 
+                    cantidadStr == null || cantidadStr.trim().isEmpty() || 
+                    precioStr == null || precioStr.trim().isEmpty()) {
+                    
+                    response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("Por favor, complete todos los campos obligatorios.", "UTF-8"));
+                    return;
+                }
+
+                int cantidad = Integer.parseInt(cantidadStr.trim());
+                double precioVenta = Double.parseDouble(precioStr.trim());
+                double totalPagado = precioVenta * cantidad;
+                
                 String nroFactura = "FAC-" + (1000 + (int)(Math.random() * 9000));
 
-                VentaVO vo = new VentaVO();
-                vo.setNro_factura(nroFactura);
-                vo.setCliente(cliente);
-                vo.setMetodo_pago(metodoPago != null ? metodoPago : "Efectivo");
-                vo.setTotal_pagado(totalPagado);
+                VentaVO ventaVO = new VentaVO();
+                ventaVO.setNro_factura(nroFactura);
+                ventaVO.setCliente(cliente.trim());
+                ventaVO.setMetodo_pago(metodoPago != null ? metodoPago : "Efectivo");
+                ventaVO.setTotal_pagado(totalPagado);
 
-                boolean registrado = dao.registrarVenta(vo, skuProducto, cantidad, nombreArtefacto);
-                if (registrado) {
-                    System.out.println("¡Venta registrada con éxito!");
+                VentaDAO ventaDAO = new VentaDAO();
+                boolean resultado = ventaDAO.registrarVenta(ventaVO, skuProducto, cantidad, precioVenta);
+
+                if (resultado) {
+                    response.sendRedirect("ventas.jsp?registro=exito");
                 } else {
-                    System.out.println("Error al registrar la venta en la BD.");
+                    response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("No se pudo registrar la venta. Verifique que el stock sea suficiente.", "UTF-8"));
                 }
+                return;
+
+            } catch (Exception e) {
+                e.printStackTrace();
+                response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("Error interno: " + e.getMessage(), "UTF-8"));
+                return;
             }
         }
 

@@ -1,7 +1,7 @@
 package Modelos;
 
-import Recurso.Conexion;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -9,19 +9,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class CategoriaDAO {
-    Connection con;
-    Conexion cn = new Conexion();
-    PreparedStatement ps;
-    ResultSet rs;
 
-    // Método para listar todas las categorías (ideal para el catálogo)
+    // Método de conexión limpia por JDBC Directo
+    private Connection obtenerConexion() {
+        Connection con = null;
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/inventario_lagos_h?useSSL=false&serverTimezone=UTC", 
+                "root", 
+                "zSTxdESiPi09@-@LyJ"
+            );
+        } catch (ClassNotFoundException | SQLException ex) {
+            System.out.println("❌ Error al conectar en CategoriaDAO: " + ex.getMessage());
+        }
+        return con;
+    }
+
+    // Método para listar todas las categorías
     public List<CategoriaVO> listarCategorias() {
         List<CategoriaVO> lista = new ArrayList<>();
         String sql = "SELECT id, nombre, descripcion, imagen FROM categorias";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
-            rs = ps.executeQuery();
+        
+        try (Connection con = obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql);
+             ResultSet rs = ps.executeQuery()) {
+            
+            if (con == null) return lista;
+
             while (rs.next()) {
                 CategoriaVO cat = new CategoriaVO();
                 cat.setId(rs.getInt("id"));
@@ -31,9 +46,8 @@ public class CategoriaDAO {
                 lista.add(cat);
             }
         } catch (SQLException e) {
-            System.out.println("Error al listar categorías para el catálogo: " + e.getMessage());
-        } finally {
-            cerrarConexiones();
+            System.out.println("❌ Error al listar categorías: " + e.getMessage());
+            e.printStackTrace();
         }
         return lista;
     }
@@ -41,28 +55,33 @@ public class CategoriaDAO {
     // Método para registrar una nueva categoría
     public boolean registrarCategoria(CategoriaVO catVO) {
         String sql = "INSERT INTO categorias (nombre, descripcion, imagen) VALUES (?, ?, ?)";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        
+        try (Connection con = obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            
+            if (con == null) return false;
+
             ps.setString(1, catVO.getNombre());
             ps.setString(2, catVO.getDescripcion());
             ps.setString(3, catVO.getImagen());
             ps.executeUpdate();
             return true;
         } catch (SQLException e) {
-            System.out.println("Error al registrar categoría: " + e.getMessage());
+            System.out.println("❌ Error al registrar categoría: " + e.getMessage());
+            e.printStackTrace();
             return false;
-        } finally {
-            cerrarConexiones();
         }
     }
 
     // Método para actualizar una categoría existente
     public boolean actualizarCategoria(CategoriaVO catVO) {
         String sql = "UPDATE categorias SET nombre = ?, descripcion = ?, imagen = ? WHERE id = ?";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        
+        try (Connection con = obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            
+            if (con == null) return false;
+
             ps.setString(1, catVO.getNombre());
             ps.setString(2, catVO.getDescripcion());
             ps.setString(3, catVO.getImagen());
@@ -70,38 +89,28 @@ public class CategoriaDAO {
             ps.executeUpdate();
             return true;
         } catch (SQLException e) {
-            System.out.println("Error al actualizar categoría: " + e.getMessage());
+            System.out.println("❌ Error al actualizar categoría: " + e.getMessage());
+            e.printStackTrace();
             return false;
-        } finally {
-            cerrarConexiones();
         }
     }
 
     // Método para eliminar una categoría por su ID
     public boolean eliminarCategoria(int id) {
         String sql = "DELETE FROM categorias WHERE id = ?";
-        try {
-            con = cn.getConnection();
-            ps = con.prepareStatement(sql);
+        
+        try (Connection con = obtenerConexion();
+             PreparedStatement ps = con.prepareStatement(sql)) {
+            
+            if (con == null) return false;
+
             ps.setInt(1, id);
             ps.executeUpdate();
             return true;
         } catch (SQLException e) {
-            System.out.println("Error al eliminar categoría: " + e.getMessage());
+            System.out.println("❌ Error al eliminar categoría: " + e.getMessage());
+            e.printStackTrace();
             return false;
-        } finally {
-            cerrarConexiones();
-        }
-    }
-
-    // Método auxiliar para liberar los recursos de la base de datos de forma segura
-    private void cerrarConexiones() {
-        try {
-            if (rs != null) rs.close();
-            if (ps != null) ps.close();
-            if (con != null) con.close();
-        } catch (SQLException e) {
-            System.out.println("Error al cerrar conexiones: " + e.getMessage());
         }
     }
 }

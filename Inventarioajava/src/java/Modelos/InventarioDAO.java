@@ -1,6 +1,7 @@
 package Modelos;
 
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -9,33 +10,34 @@ import java.util.List;
 
 public class InventarioDAO {
 
-    // Método para obtener una nueva conexión limpia por cada operación
     private Connection obtenerConexion() {
         Connection con = null;
-        Recurso.Conexion conexion = new Recurso.Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
-        con = conexion.getConexion();
+        try {
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/inventario_lagos_h?useSSL=false&serverTimezone=UTC", 
+                "root", 
+                "zSTxdESiPi09@-@LyJ"
+            );
+        } catch (ClassNotFoundException ex) {
+            System.out.println("Error ClassNotFound en InventarioDAO: " + ex.getMessage());
+        } catch (SQLException ex) {
+            System.out.println("Error SQLException en InventarioDAO: " + ex.getMessage());
+        }
         return con;
     }
 
-    // Método para registrar un nuevo producto en el inventario
-    // Método para registrar un nuevo producto en el inventario
     public String registrarProducto(InventarioVO invVO) {
         String mensaje = "";
         String sql = "INSERT INTO productos (codigo_sku, nombre, categoria_id, precio_compra, precio_venta, stock, stock_minimo) VALUES (?, ?, ?, ?, ?, ?, ?)";
         
-        Connection con = null;
-        PreparedStatement pst = null;
-        
-        try {
-            con = obtenerConexion();
+        try (Connection con = obtenerConexion();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+            
             if (con == null) {
                 return "Error de conexión con la base de datos.";
             }
 
-            // Forzar que los cambios se guarden automáticamente de inmediato
-            con.setAutoCommit(true);
-
-            pst = con.prepareStatement(sql);
             pst.setString(1, invVO.getCodigo_sku());
             pst.setString(2, invVO.getNombre());
             pst.setInt(3, invVO.getCategoria_id());
@@ -46,20 +48,13 @@ public class InventarioDAO {
             
             pst.executeUpdate();
             mensaje = "Artefacto " + invVO.getNombre() + " registrado exitosamente.";
-            
         } catch (SQLException ex) {
             ex.printStackTrace();
             mensaje = "Error al registrar el producto: " + ex.getMessage();
-        } finally {
-            // Cerrar recursos de forma segura para evitar fugas de memoria
-            try { if (pst != null) pst.close(); } catch (SQLException ignored) {}
-            try { if (con != null) con.close(); } catch (SQLException ignored) {}
         }
-        
         return mensaje;
     }
 
-    // Método para buscar un producto por su SKU
     public InventarioVO findBySku(String sku) {
         InventarioVO invVO = null;
         String sql = "SELECT * FROM productos WHERE codigo_sku = ?";
@@ -90,7 +85,6 @@ public class InventarioDAO {
         return invVO;
     }
 
-    // Método para listar todos los productos del inventario
     public List<InventarioVO> listarProductos() {
         List<InventarioVO> lista = new ArrayList<>();
         String sql = "SELECT * FROM productos";
@@ -120,7 +114,6 @@ public class InventarioDAO {
         return lista;
     }
 
-    // Método para actualizar un producto existente
     public String actualizarProducto(InventarioVO invVO) {
         String mensaje = "";
         String sql = "UPDATE productos SET nombre = ?, categoria_id = ?, precio_compra = ?, precio_venta = ?, stock = ?, stock_minimo = ? WHERE codigo_sku = ?";
@@ -149,7 +142,6 @@ public class InventarioDAO {
         return mensaje;
     }
 
-    // Método para eliminar un producto por su SKU (Única definición)
     public String eliminarProducto(String sku) {
         String mensaje = "";
         String sql = "DELETE FROM productos WHERE codigo_sku = ?";
@@ -170,6 +162,7 @@ public class InventarioDAO {
         }
         return mensaje;
     }
+
     public int contarTotalProductos() {
         int total = 0;
         String sql = "SELECT COUNT(*) FROM productos";
@@ -185,7 +178,6 @@ public class InventarioDAO {
         return total;
     }
 
-    // Método para contar productos con stock bajo (stock <= stock_minimo)
     public int contarStockBajo() {
         int total = 0;
         String sql = "SELECT COUNT(*) FROM productos WHERE stock <= stock_minimo";
@@ -201,7 +193,6 @@ public class InventarioDAO {
         return total;
     }
 
-    // Método para calcular el valor total del inventario (Suma de stock * precio_compra o venta)
     public double calcularValorInventario() {
         double valorTotal = 0.0;
         String sql = "SELECT SUM(stock * precio_compra) FROM productos";

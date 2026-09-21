@@ -12,17 +12,17 @@ import java.util.List;
 
 @WebServlet(name = "CategoriaServlet", urlPatterns = {"/CategoriaServlet"})
 public class CategoriaServlet extends HttpServlet {
-
+    private static final long serialVersionUID = 1L;
     CategoriaDAO catDao = new CategoriaDAO();
 
     protected void processRequest(HttpServletRequest request, HttpServletResponse response)
             throws ServletException, IOException {
         response.setContentType("text/html;charset=UTF-8");
+        request.setCharacterEncoding("UTF-8");
         
         String accion = request.getParameter("accion");
         
         if (accion == null) {
-            // Si no hay acción definida, redirigir al catálogo por defecto
             listarCatalogo(request, response);
             return;
         }
@@ -50,7 +50,6 @@ public class CategoriaServlet extends HttpServlet {
             throws ServletException, IOException {
         List<CategoriaVO> lista = catDao.listarCategorias();
         request.setAttribute("listaCategorias", lista);
-        // Redirige a tu página JSP del catálogo
         request.getRequestDispatcher("catalogo.jsp").forward(request, response);
     }
 

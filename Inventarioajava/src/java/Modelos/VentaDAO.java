@@ -1,35 +1,42 @@
 package Modelos;
 
-import Recurso.Conexion;
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 
 public class VentaDAO {
 
     private Connection obtenerConexion() {
+        Connection con = null;
         try {
-            Conexion conexion = new Conexion("localhost", "inventario_lagos_h", "root", "zSTxdESiPi09@-@LyJ");
-            Connection con = conexion.getConexion();
-            if (con == null) {
-                System.out.println("❌ ERROR CRÍTICO: La conexión a 'inventario_lagos_h' devolvió NULL.");
-            }
-            return con;
-        } catch (Exception e) {
-            System.out.println("❌ Excepción al intentar conectar: " + e.getMessage());
-            e.printStackTrace();
-            return null;
+            Class.forName("com.mysql.cj.jdbc.Driver");
+            con = DriverManager.getConnection(
+                "jdbc:mysql://localhost:3306/inventario_lagos_h?useSSL=false&serverTimezone=UTC", 
+                "root", 
+                "zSTxdESiPi09@-@LyJ"
+            );
+        } catch (ClassNotFoundException ex) {
+            System.out.println("Error ClassNotFound en VentaDAO: " + ex.getMessage());
+        } catch (SQLException ex) {
+            System.out.println("Error SQLException en VentaDAO: " + ex.getMessage());
         }
+        return con;
     }
 
     public List<VentaVO> listarVentas() {
-        List<VentaVO> lista = new ArrayList<>();
+        List<VentaVO> lista = new ArrayList();
+        // Mapeo exacto con la columna 'numero_factura' de tu base de datos
         String sql = "SELECT v.id, v.numero_factura, v.nombre_cliente, v.metodo_pago, v.total_pagado, v.fecha_venta, " +
-                     "IFNULL(d.artefacto, 'Sin detalle') AS artefacto, IFNULL(d.cantidad, 0) AS cantidad " +
-                     "FROM ventas v LEFT JOIN detalle_ventas d ON v.numero_factura = d.numero_factura ORDER BY v.id DESC";
+                     "IFNULL(p.nombre, 'Artefacto General') AS artefacto, IFNULL(d.cantidad, 0) AS cantidad " +
+                     "FROM ventas v " +
+                     "LEFT JOIN detalle_ventas d ON v.id = d.venta_id " +
+                     "LEFT JOIN productos p ON d.producto_id = p.id " +
+                     "ORDER BY v.id DESC";
         
         try (Connection con = obtenerConexion();
              PreparedStatement pst = con.prepareStatement(sql);
@@ -50,67 +57,96 @@ public class VentaDAO {
                 lista.add(vo);
             }
         } catch (SQLException ex) {
-            System.out.println("❌ Error en SQL al listar ventas: " + ex.getMessage());
             ex.printStackTrace();
         }
         return lista;
     }
 
-    public boolean registrarVenta(VentaVO venta, String skuProducto, int cantidad, String artefactoNombre) {
+    public boolean registrarVenta(VentaVO venta, String skuProducto, int cantidad, double precioUnitario) {
+        // Usamos 'numero_factura' tal cual está definido en tu base de datos MySQL
         String sqlVenta = "INSERT INTO ventas (numero_factura, nombre_cliente, metodo_pago, total_pagado) VALUES (?, ?, ?, ?)";
-        String sqlDetalle = "INSERT INTO detalle_ventas (numero_factura, artefacto, cantidad) VALUES (?, ?, ?)";
-        String sqlUpdateStock = "UPDATE productos SET stock = stock - ? WHERE codigo_sku = ? AND stock >= ?";
+        String sqlDetalle = "INSERT INTO detalle_ventas (venta_id, producto_id, cantidad, precio_unitario, subtotal) VALUES (?, ?, ?, ?, ?)";
+        String sqlBuscarProducto = "SELECT id, stock FROM productos WHERE TRIM(codigo_sku) = TRIM(?)";
+        String sqlUpdateStock = "UPDATE productos SET stock = stock - ? WHERE id = ? AND stock >= ?";
 
         Connection con = obtenerConexion();
         if (con == null) {
-            System.out.println("❌ Falló el registro: Conexión nula.");
+            System.out.println("❌ Error: Conexión nula en VentaDAO.");
             return false;
         }
 
         try {
-            con.setAutoCommit(false); // Iniciar transacción
+            con.setAutoCommit(false); // Iniciar transacción segura
 
-            // 1. Descontar stock
+            int productoId = -1;
+            int stockActual = 0;
+
+            // 1. Buscar el ID del producto y su stock actual usando el SKU exacto
+            try (PreparedStatement pstProd = con.prepareStatement(sqlBuscarProducto)) {
+                pstProd.setString(1, skuProducto != null ? skuProducto.trim() : "");
+                try (ResultSet rs = pstProd.executeQuery()) {
+                    if (rs.next()) {
+                        productoId = rs.getInt("id");
+                        stockActual = rs.getInt("stock");
+                    }
+                }
+            }
+
+            // Validación de existencia y stock suficiente
+            if (productoId == -1 || stockActual < cantidad) {
+                con.rollback();
+                System.out.println("❌ Producto no encontrado o stock insuficiente para el SKU: " + skuProducto);
+                return false;
+            }
+
+            // 2. Descontar el stock de la tabla productos
             try (PreparedStatement pstStock = con.prepareStatement(sqlUpdateStock)) {
                 pstStock.setInt(1, cantidad);
-                pstStock.setString(2, skuProducto);
+                pstStock.setInt(2, productoId);
                 pstStock.setInt(3, cantidad);
-                int filasAfectadas = pstStock.executeUpdate();
-                if (filasAfectadas == 0) {
+                int filas = pstStock.executeUpdate();
+                if (filas == 0) {
                     con.rollback();
-                    System.out.println("❌ Error: Stock insuficiente o SKU de producto inválido (" + skuProducto + ").");
                     return false;
                 }
             }
 
-            // 2. Registrar cabecera en ventas
-            try (PreparedStatement pstVenta = con.prepareStatement(sqlVenta)) {
+            // 3. Insertar la cabecera en la tabla ventas usando 'numero_factura' y capturar el ID generado
+            int ventaId = -1;
+            try (PreparedStatement pstVenta = con.prepareStatement(sqlVenta, Statement.RETURN_GENERATED_KEYS)) {
                 pstVenta.setString(1, venta.getNro_factura());
                 pstVenta.setString(2, venta.getCliente());
                 pstVenta.setString(3, venta.getMetodo_pago());
                 pstVenta.setDouble(4, venta.getTotal_pagado());
                 pstVenta.executeUpdate();
+
+                try (ResultSet keys = pstVenta.getGeneratedKeys()) {
+                    if (keys.next()) {
+                        ventaId = keys.getInt(1);
+                    }
+                }
             }
 
-            // 3. Registrar detalle en detalle_ventas
+            if (ventaId == -1) {
+                con.rollback();
+                return false;
+            }
+
+            // 4. Insertar el registro en la tabla detalle_ventas
+            double subtotal = precioUnitario * cantidad;
             try (PreparedStatement pstDetalle = con.prepareStatement(sqlDetalle)) {
-                pstDetalle.setString(1, venta.getNro_factura());
-                pstDetalle.setString(2, artefactoNombre);
+                pstDetalle.setInt(1, ventaId);
+                pstDetalle.setInt(2, productoId);
                 pstDetalle.setInt(3, cantidad);
+                pstDetalle.setDouble(4, precioUnitario);
+                pstDetalle.setDouble(5, subtotal);
                 pstDetalle.executeUpdate();
             }
 
             con.commit();
-            System.out.println("✅ ¡Venta registrada y stock descontado exitosamente en MySQL!");
             return true;
         } catch (SQLException ex) {
-            try { 
-                con.rollback(); 
-                System.out.println("🔄 Se ejecutó rollback por un error SQL.");
-            } catch (SQLException e) { 
-                e.printStackTrace(); 
-            }
-            System.out.println("❌ Excepción SQL al registrar venta: " + ex.getMessage());
+            try { con.rollback(); } catch (SQLException e) { e.printStackTrace(); }
             ex.printStackTrace();
             return false;
         } finally {

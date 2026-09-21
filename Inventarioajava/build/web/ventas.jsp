@@ -10,11 +10,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Ventas | Lagos H</title>
-    <!-- Google Fonts -->
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
-    <!-- FontAwesome para iconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <!-- Enlace a tu archivo CSS separado -->
     <link rel="stylesheet" href="Css/Inventario.css">
 </head>
 <body>
@@ -50,6 +47,24 @@
                 <span>Maestra Bruja</span>
             </div>
         </header>
+
+        <!-- Alertas de Pantalla -->
+        <%
+            String registro = request.getParameter("registro");
+            String errorMsg = request.getParameter("error");
+
+            if (registro != null && registro.equals("exito")) {
+        %>
+            <div style="background: rgba(46, 204, 113, 0.2); border: 1px solid #2ecc71; color: #2ecc71; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 500;">
+                ✅ ¡Venta registrada exitosamente y stock descontado del inventario!
+            </div>
+        <% } %>
+
+        <% if (errorMsg != null && !errorMsg.trim().isEmpty()) { %>
+            <div style="background: rgba(231, 76, 60, 0.2); border: 1px solid #e74c3c; color: #e74c3c; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 500;">
+                ❌ <%= errorMsg %>
+            </div>
+        <% } %>
 
         <%
             VentaDAO ventaDao = new VentaDAO();
@@ -115,7 +130,7 @@
                             <td><%= v.getFecha() != null ? v.getFecha() : "Reciente" %></td>
                             <td>
                                 <div class="action-btns">
-                                    <button class="btn-icon edit" title="Ver Detalle" onclick="alert('Factura: <%= v.getNro_factura() %>\\nCliente: <%= v.getCliente() %>\\nMétodo: <%= v.getMetodo_pago() %>')"><i class="fa-solid fa-eye"></i></button>
+                                    <button class="btn-icon edit" title="Ver Detalle" onclick="alert('Factura: <%= v.getNro_factura() %>\nCliente: <%= v.getCliente() %>\nMétodo: <%= v.getMetodo_pago() %>')"><i class="fa-solid fa-eye"></i></button>
                                 </div>
                             </td>
                         </tr>
@@ -141,7 +156,6 @@
                 <button class="close-modal" onclick="closeModal()"><i class="fa-solid fa-xmark"></i></button>
             </div>
             <form id="saleForm" action="VentaServlet" method="POST">
-                <!-- Campo oculto para que el servlet ejecute el registro -->
                 <input type="hidden" name="accion" value="registrar">
 
                 <div class="form-group">
@@ -150,7 +164,7 @@
                 </div>
                 <div class="form-group">
                     <label for="artefactoSelect">Artefacto Místico (Inventario)</label>
-                    <select id="artefactoSelect" name="artefactoSku" required onchange="actualizarPrecio(this)" style="width: 100%; background-color: var(--bg-deep); border: 1px solid #332d42; border-radius: 8px; padding: 0.75rem; color: var(--text-primary); outline: none;">
+                    <select id="artefactoSelect" name="artefactoSku" required onchange="actualizarDatos(this)" style="width: 100%; background-color: var(--bg-deep); border: 1px solid #332d42; border-radius: 8px; padding: 0.75rem; color: var(--text-primary); outline: none;">
                         <option value="">Seleccione el producto del inventario</option>
                         <%
                             InventarioDAO invDao = new InventarioDAO();
@@ -158,15 +172,16 @@
                             if (listaInv != null) {
                                 for (InventarioVO prod : listaInv) {
                         %>
-                            <option value="<%= prod.getCodigo_sku() %>" data-nombre="<%= prod.getNombre() %>" data-precio="<%= prod.getPrecio_venta() %>" data-stock="<%= prod.getStock() %>">
-                                <%= prod.getNombre() %> - $<%= String.format("%,.0f", prod.getPrecio_venta()) %> (Stock: <%= prod.getStock() %>)
+                            <!-- El value contiene estrictamente el SKU y guardamos los data- attributes -->
+                            <option value="<%= prod.getCodigo_sku() != null ? prod.getCodigo_sku().trim() : "" %>" data-nombre="<%= prod.getNombre() %>" data-precio="<%= prod.getPrecio_venta() %>">
+                                <%= prod.getNombre() %> (SKU: <%= prod.getCodigo_sku() %>) - $<%= String.format("%,.0f", prod.getPrecio_venta()) %> [Stock: <%= prod.getStock() %>]
                             </option>
                         <% 
                                 }
                             }
                         %>
                     </select>
-                    <!-- Campos ocultos para enviar datos adicionales al Servlet -->
+                    <!-- Campos ocultos que se rellenan mediante JavaScript -->
                     <input type="hidden" id="artefactoNombre" name="artefactoNombre">
                     <input type="hidden" id="precioVenta" name="precioVenta">
                 </div>
@@ -191,11 +206,12 @@
         </div>
     </div>
 
-    <!-- Script de interacción, buscador y control de precios -->
+    <!-- Script JavaScript para sincronizar los datos -->
     <script>
         const modal = document.getElementById('saleModal');
 
         function openModal() {
+            document.getElementById('saleForm').reset();
             modal.classList.add('active');
         }
 
@@ -209,13 +225,15 @@
             }
         });
 
-        function actualizarPrecio(select) {
+        function actualizarDatos(select) {
             const selectedOption = select.options[select.selectedIndex];
             const precio = selectedOption.getAttribute('data-precio');
             const nombre = selectedOption.getAttribute('data-nombre');
             
-            document.getElementById('precioVenta').value = precio || 0;
-            document.getElementById('artefactoNombre').value = nombre || '';
+            document.getElementById('precioVenta').value = precio ? precio : "0";
+            document.getElementById('artefactoNombre').value = nombre ? nombre : "";
+            
+            console.log("-> SKU seleccionado:", select.value, "| Nombre:", nombre, "| Precio:", precio);
         }
 
         const searchInput = document.getElementById('searchSale');
