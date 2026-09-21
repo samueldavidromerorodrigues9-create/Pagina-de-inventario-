@@ -188,4 +188,23 @@ public class VentaDAO {
         }
         return total;
     }
+    public boolean eliminarVenta(int idVenta) {
+        // Como la tabla 'detalle_ventas' tiene un ON DELETE CASCADE con 'ventas', 
+        // al eliminar la venta de la tabla 'ventas', sus detalles se borran automáticamente.
+        String sql = "DELETE FROM ventas WHERE id = ?";
+        
+        try (Connection con = obtenerConexion();
+             PreparedStatement pst = con.prepareStatement(sql)) {
+            
+            if (con == null) return false;
+            
+            pst.setInt(1, idVenta);
+            int filasAfectadas = pst.executeUpdate();
+            return filasAfectadas > 0;
+            
+        } catch (SQLException ex) {
+            ex.printStackTrace();
+            return false;
+        }
+    }
 }

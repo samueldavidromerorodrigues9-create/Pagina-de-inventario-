@@ -58,6 +58,10 @@
             <div style="background: rgba(46, 204, 113, 0.2); border: 1px solid #2ecc71; color: #2ecc71; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 500;">
                 ✅ ¡Venta registrada exitosamente y stock descontado del inventario!
             </div>
+        <% } else if (registro != null && registro.equals("eliminado")) { %>
+            <div style="background: rgba(46, 204, 113, 0.2); border: 1px solid #2ecc71; color: #2ecc71; padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem; font-weight: 500;">
+                🗑️ ¡Factura eliminada correctamente del sistema!
+            </div>
         <% } %>
 
         <% if (errorMsg != null && !errorMsg.trim().isEmpty()) { %>
@@ -131,6 +135,9 @@
                             <td>
                                 <div class="action-btns">
                                     <button class="btn-icon edit" title="Ver Detalle" onclick="alert('Factura: <%= v.getNro_factura() %>\nCliente: <%= v.getCliente() %>\nMétodo: <%= v.getMetodo_pago() %>')"><i class="fa-solid fa-eye"></i></button>
+                                    
+                                    <!-- Botón para Eliminar Factura -->
+                                    <a href="VentaServlet?accion=eliminar&id=<%= v.getId() %>" class="btn-icon delete" title="Eliminar Factura" onclick="return confirm('¿Estás seguro de eliminar la factura <%= v.getNro_factura() %>?');" style="background: rgba(231, 76, 60, 0.2); color: #e74c3c; padding: 0.5rem; border-radius: 6px; text-decoration: none; display: inline-flex; align-items: center; justify-content: center;"><i class="fa-solid fa-trash"></i></a>
                                 </div>
                             </td>
                         </tr>
@@ -172,8 +179,7 @@
                             if (listaInv != null) {
                                 for (InventarioVO prod : listaInv) {
                         %>
-                            <!-- El value contiene estrictamente el SKU y guardamos los data- attributes -->
-                            <option value="<%= prod.getCodigo_sku() != null ? prod.getCodigo_sku().trim() : "" %>" data-nombre="<%= prod.getNombre() %>" data-precio="<%= prod.getPrecio_venta() %>">
+                            <option value="<%= prod.getCodigo_sku() != null ? prod.getCodigo_sku().trim() : "" %>" data-precio="<%= prod.getPrecio_venta() %>">
                                 <%= prod.getNombre() %> (SKU: <%= prod.getCodigo_sku() %>) - $<%= String.format("%,.0f", prod.getPrecio_venta()) %> [Stock: <%= prod.getStock() %>]
                             </option>
                         <% 
@@ -181,8 +187,7 @@
                             }
                         %>
                     </select>
-                    <!-- Campos ocultos que se rellenan mediante JavaScript -->
-                    <input type="hidden" id="artefactoNombre" name="artefactoNombre">
+                    <!-- Campo oculto para enviar el precio de venta -->
                     <input type="hidden" id="precioVenta" name="precioVenta">
                 </div>
                 <div class="form-row">
@@ -206,7 +211,7 @@
         </div>
     </div>
 
-    <!-- Script JavaScript para sincronizar los datos -->
+    <!-- Script JavaScript -->
     <script>
         const modal = document.getElementById('saleModal');
 
@@ -228,12 +233,7 @@
         function actualizarDatos(select) {
             const selectedOption = select.options[select.selectedIndex];
             const precio = selectedOption.getAttribute('data-precio');
-            const nombre = selectedOption.getAttribute('data-nombre');
-            
             document.getElementById('precioVenta').value = precio ? precio : "0";
-            document.getElementById('artefactoNombre').value = nombre ? nombre : "";
-            
-            console.log("-> SKU seleccionado:", select.value, "| Nombre:", nombre, "| Precio:", precio);
         }
 
         const searchInput = document.getElementById('searchSale');

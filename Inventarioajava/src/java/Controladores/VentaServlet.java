@@ -20,49 +20,72 @@ public class VentaServlet extends HttpServlet {
         request.setCharacterEncoding("UTF-8");
         String accion = request.getParameter("accion");
 
-        if (accion != null && accion.equals("registrar")) {
-            try {
-                String cliente = request.getParameter("cliente");
-                String skuProducto = request.getParameter("artefactoSku");
-                String cantidadStr = request.getParameter("cantidad");
-                String precioStr = request.getParameter("precioVenta");
-                String metodoPago = request.getParameter("metodoPago");
+        if (accion != null) {
+            if (accion.equals("registrar")) {
+                try {
+                    String cliente = request.getParameter("cliente");
+                    String skuProducto = request.getParameter("artefactoSku");
+                    String cantidadStr = request.getParameter("cantidad");
+                    String precioStr = request.getParameter("precioVenta");
+                    String metodoPago = request.getParameter("metodoPago");
 
-                if (cliente == null || cliente.trim().isEmpty() || 
-                    skuProducto == null || skuProducto.trim().isEmpty() || 
-                    cantidadStr == null || cantidadStr.trim().isEmpty() || 
-                    precioStr == null || precioStr.trim().isEmpty()) {
+                    if (cliente == null || cliente.trim().isEmpty() || 
+                        skuProducto == null || skuProducto.trim().isEmpty() || 
+                        cantidadStr == null || cantidadStr.trim().isEmpty() || 
+                        precioStr == null || precioStr.trim().isEmpty()) {
+                        
+                        response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("Por favor, complete todos los campos obligatorios.", "UTF-8"));
+                        return;
+                    }
+
+                    int cantidad = Integer.parseInt(cantidadStr.trim());
+                    double precioVenta = Double.parseDouble(precioStr.trim());
+                    double totalPagado = precioVenta * cantidad;
                     
-                    response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("Por favor, complete todos los campos obligatorios.", "UTF-8"));
+                    String nroFactura = "FAC-" + (1000 + (int)(Math.random() * 9000));
+
+                    VentaVO ventaVO = new VentaVO();
+                    ventaVO.setNro_factura(nroFactura);
+                    ventaVO.setCliente(cliente.trim());
+                    ventaVO.setMetodo_pago(metodoPago != null ? metodoPago : "Efectivo");
+                    ventaVO.setTotal_pagado(totalPagado);
+
+                    VentaDAO ventaDAO = new VentaDAO();
+                    boolean resultado = ventaDAO.registrarVenta(ventaVO, skuProducto, cantidad, precioVenta);
+
+                    if (resultado) {
+                        response.sendRedirect("ventas.jsp?registro=exito");
+                    } else {
+                        response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("No se pudo registrar la venta. Verifique que el stock sea suficiente.", "UTF-8"));
+                    }
+                    return;
+
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("Error interno: " + e.getMessage(), "UTF-8"));
                     return;
                 }
+            } 
+            else if (accion.equals("eliminar")) {
+                try {
+                    String idStr = request.getParameter("id");
+                    if (idStr != null && !idStr.trim().isEmpty()) {
+                        int idVenta = Integer.parseInt(idStr.trim());
+                        VentaDAO ventaDAO = new VentaDAO();
+                        boolean eliminado = ventaDAO.eliminarVenta(idVenta);
 
-                int cantidad = Integer.parseInt(cantidadStr.trim());
-                double precioVenta = Double.parseDouble(precioStr.trim());
-                double totalPagado = precioVenta * cantidad;
-                
-                String nroFactura = "FAC-" + (1000 + (int)(Math.random() * 9000));
-
-                VentaVO ventaVO = new VentaVO();
-                ventaVO.setNro_factura(nroFactura);
-                ventaVO.setCliente(cliente.trim());
-                ventaVO.setMetodo_pago(metodoPago != null ? metodoPago : "Efectivo");
-                ventaVO.setTotal_pagado(totalPagado);
-
-                VentaDAO ventaDAO = new VentaDAO();
-                boolean resultado = ventaDAO.registrarVenta(ventaVO, skuProducto, cantidad, precioVenta);
-
-                if (resultado) {
-                    response.sendRedirect("ventas.jsp?registro=exito");
-                } else {
-                    response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("No se pudo registrar la venta. Verifique que el stock sea suficiente.", "UTF-8"));
+                        if (eliminado) {
+                            response.sendRedirect("ventas.jsp?registro=eliminado");
+                        } else {
+                            response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("No se pudo eliminar la factura seleccionada.", "UTF-8"));
+                        }
+                        return;
+                    }
+                } catch (Exception e) {
+                    e.printStackTrace();
+                    response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("Error al eliminar: " + e.getMessage(), "UTF-8"));
+                    return;
                 }
-                return;
-
-            } catch (Exception e) {
-                e.printStackTrace();
-                response.sendRedirect("ventas.jsp?error=" + URLEncoder.encode("Error interno: " + e.getMessage(), "UTF-8"));
-                return;
             }
         }
 
